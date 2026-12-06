@@ -1,0 +1,45 @@
+// backend/prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  bio       String   @default("")
+  avatar    String?
+  createdAt DateTime @default(now())
+  sent      FriendRequest[] @relation("sent")
+  received  FriendRequest[] @relation("received")
+  messages  Message[]       @relation("author")
+}
+
+model FriendRequest {
+  id        String   @id @default(cuid())
+  status    String   @default("pending") // pending | accepted | rejected
+  createdAt DateTime @default(now())
+  fromId    String
+  toId      String
+  from      User     @relation("sent",     fields: [fromId], references: [id], onDelete: Cascade)
+  to        User     @relation("received", fields: [toId],   references: [id], onDelete: Cascade)
+  @@unique([fromId, toId])
+  @@index([toId, status])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  body      String   @default("")
+  imagePath String?
+  createdAt DateTime @default(now())
+  fromId    String
+  toId      String
+  from      User     @relation("author", fields: [fromId], references: [id], onDelete: Cascade)
+  @@index([fromId, toId, createdAt])
+}
